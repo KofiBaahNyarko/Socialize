@@ -1,0 +1,216 @@
+{% extends "base.html" %}
+
+{% block title %}Messages with @{{ user.handle }} - Socialize{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="bi bi-envelope me-2"></i>Conversations
+                </h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="border-bottom p-3">
+                    <div class="d-flex align-items-center">
+                        <div class="flex-shrink-0 me-3">
+                            {% if user.avatar_url %}
+                                <img src="{{ url_for('static', filename=user.avatar_url) }}" alt="Avatar" class="rounded-circle" width="40" height="40">
+                            {% else %}
+                                <i class="bi bi-person-circle" style="font-size: 2.5rem; color: #6c757d;"></i>
+                            {% endif %}
+                        </div>
+                        <div class="flex-grow-1">
+                            <h6 class="mb-0">{{ user.display_name }}</h6>
+                            <small class="text-muted">@{{ user.handle }}</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div class="d-flex align-items-center">
+                        <div class="flex-shrink-0 me-3">
+                            {% if user.avatar_url %}
+                                <img src="{{ url_for('static', filename=user.avatar_url) }}" alt="Avatar" class="rounded-circle" width="40" height="40">
+                            {% else %}
+                                <i class="bi bi-person-circle" style="font-size: 2.5rem; color: #6c757d;"></i>
+                            {% endif %}
+                        </div>
+                        <div>
+                            <h6 class="mb-0">{{ user.display_name }}</h6>
+                            <small class="text-muted">@{{ user.handle }}</small>
+                        </div>
+                    </div>
+                    <div>
+                        <a href="{{ url_for('messages.inbox') }}" class="btn btn-outline-secondary btn-sm">
+                            <i class="bi bi-arrow-left me-1"></i>Back to Inbox
+                        </a>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card-body p-0">
+                <!-- Messages Container -->
+                <div id="messages-container" style="height: 400px; overflow-y: auto;" class="p-3">
+                    {% for message in messages %}
+                    <div class="mb-3 {% if message.sender_id == current_user.id %}text-end{% endif %}">
+                        <div class="d-inline-block {% if message.sender_id == current_user.id %}bg-primary text-white{% else %}bg-light{% endif %} rounded p-3" style="max-width: 70%;">
+                            <p class="mb-0">{{ message.body }}</p>
+                            <small class="{% if message.sender_id == current_user.id %}text-white-50{% else %}text-muted{% endif %}">
+                                {{ message.created_at.strftime('%I:%M %p') }}
+                            </small>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                
+                <!-- Typing Indicator -->
+                <div id="typing-indicator" class="px-3 py-2 text-muted small" style="display: none;">
+                    <i class="bi bi-three-dots"></i> {{ user.display_name }} is typing...
+                </div>
+                
+                <!-- Message Input -->
+                <div class="border-top p-3">
+                    <form id="message-form">
+                        {{ csrf_token() }}
+                        <div class="input-group">
+                            <input type="text" class="form-control" id="message-input" placeholder="Type a message..." autocomplete="off">
+                            <button class="btn btn-primary" type="submit" id="send-btn">
+                                <i class="bi bi-send"></i>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const socket = io();
+    const messageForm = document.getElementById('message-form');
+    const messageInput = document.getElementById('message-input');
+    const messagesContainer = document.getElementById('messages-container');
+    const typingIndicator = document.getElementById('typing-indicator');
+    const sendBtn = document.getElementById('send-btn');
+    
+    const recipientId = {{ user.id }};
+    const recipientHandle = '{{ user.handle }}';
+    
+    let typingTimer;
+    
+    // Join conversation room
+    socket.emit('join_conversation', { other_user_id: recipientId });
+    
+    // Handle message submission
+    messageForm.addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const message = messageInput.value.trim();
+        if (message) {
+            // Send message via SocketIO
+            socket.emit('dm:send', {
+                to_user_id: recipientId,
+                body: message
+            });
+            
+            // Clear input
+            messageInput.value = '';
+            
+            // Disable send button temporarily
+            sendBtn.disabled = true;
+            setTimeout(() => {
+                sendBtn.disabled = false;
+            }, 1000);
+        }
+    });
+    
+    // Handle typing indicator
+    messageInput.addEventListener('input', function() {
+        if (this.value.trim()) {
+            socket.emit('dm:typing', {
+                to_user_id: recipientId,
+                is_typing: true
+            });
+            
+            // Clear typing indicator after 3 seconds
+            clearTimeout(typingTimer);
+            typingTimer = setTimeout(() => {
+                socket.emit('dm:typing', {
+                    to_user_id: recipientId,
+                    is_typing: false
+                });
+            }, 3000);
+        } else {
+            socket.emit('dm:typing', {
+                to_user_id: recipientId,
+                is_typing: false
+            });
+        }
+    });
+    
+    // Socket event handlers
+    socket.on('dm:new', function(data) {
+        if (data.sender.id === recipientId) {
+            addMessage(data.message, false);
+        }
+    });
+    
+    socket.on('dm:sent', function(data) {
+        addMessage(data.message, true);
+    });
+    
+    socket.on('dm:typing', function(data) {
+        if (data.from_user_id === recipientId) {
+            if (data.is_typing) {
+                typingIndicator.style.display = 'block';
+            } else {
+                typingIndicator.style.display = 'none';
+            }
+        }
+    });
+    
+    function addMessage(message, isOwn) {
+        const messageDiv = document.createElement('div');
+        messageDiv.className = `mb-3 ${isOwn ? 'text-end' : ''}`;
+        
+        const messageContent = document.createElement('div');
+        messageContent.className = `d-inline-block ${isOwn ? 'bg-primary text-white' : 'bg-light'} rounded p-3`;
+        messageContent.style.maxWidth = '70%';
+        
+        const messageText = document.createElement('p');
+        messageText.className = 'mb-0';
+        messageText.textContent = message.body;
+        
+        const messageTime = document.createElement('small');
+        messageTime.className = isOwn ? 'text-white-50' : 'text-muted';
+        messageTime.textContent = new Date(message.created_at).toLocaleTimeString();
+        
+        messageContent.appendChild(messageText);
+        messageContent.appendChild(messageTime);
+        messageDiv.appendChild(messageContent);
+        
+        messagesContainer.appendChild(messageDiv);
+        messagesContainer.scrollTop = messagesContainer.scrollHeight;
+    }
+    
+    // Auto-scroll to bottom
+    messagesContainer.scrollTop = messagesContainer.scrollHeight;
+    
+    // Handle disconnect
+    socket.on('disconnect', function() {
+        console.log('Disconnected from server');
+    });
+});
+</script>
+{% endblock %}

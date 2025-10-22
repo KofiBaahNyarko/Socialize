@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+
+{% block title %}Settings - Socialize{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h4 class="mb-0">
+                    <i class="bi bi-gear me-2"></i>Account Settings
+                </h4>
+            </div>
+            <div class="card-body">
+                <form method="POST" id="settings-form" enctype="multipart/form-data">
+                    {{ csrf_token() }}
+                    
+                    <div class="mb-4">
+                        <h5>Profile Information</h5>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="display_name" class="form-label">Display Name</label>
+                                    <input type="text" class="form-control" id="display_name" name="display_name" 
+                                           value="{{ current_user.display_name }}" required>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="handle" class="form-label">Handle</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text">@</span>
+                                        <input type="text" class="form-control" id="handle" name="handle" 
+                                               value="{{ current_user.handle }}" readonly>
+                                    </div>
+                                    <div class="form-text">Handle cannot be changed</div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="bio" class="form-label">Bio</label>
+                            <textarea class="form-control" id="bio" name="bio" rows="3" 
+                                      placeholder="Tell us about yourself...">{{ current_user.bio or '' }}</textarea>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="avatar" class="form-label">Profile Picture</label>
+                            <input type="file" class="form-control" id="avatar" name="avatar" accept="image/*">
+                            <div class="form-text">Upload a profile picture (max 2MB)</div>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <h5>Account Security</h5>
+                        <div class="mb-3">
+                            <label for="email" class="form-label">Email</label>
+                            <input type="email" class="form-control" id="email" name="email" 
+                                   value="{{ current_user.email or '' }}">
+                            <div class="form-text">Add email to claim your account</div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="current_password" class="form-label">Current Password</label>
+                            <input type="password" class="form-control" id="current_password" name="current_password">
+                            <div class="form-text">Required to change password</div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="new_password" class="form-label">New Password</label>
+                            <input type="password" class="form-control" id="new_password" name="new_password">
+                            <div class="form-text">Leave blank to keep current password</div>
+                        </div>
+                    </div>
+                    
+                    <div class="d-flex justify-content-between">
+                        <a href="{{ url_for('auth.profile', handle=current_user.handle) }}" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-left me-1"></i>Back to Profile
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check-lg me-1"></i>Save Changes
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

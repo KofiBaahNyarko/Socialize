@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+
+{% block title %}Post by @{{ post.author.handle }} - Socialize{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <!-- Post Detail -->
+        <div class="card mb-4">
+            <div class="card-body">
+                <div class="d-flex">
+                    <div class="flex-shrink-0 me-3">
+                        {% if post.author.avatar_url %}
+                            <img src="{{ url_for('static', filename=post.author.avatar_url) }}" alt="Avatar" class="rounded-circle" width="50" height="50">
+                        {% else %}
+                            <i class="bi bi-person-circle" style="font-size: 3rem; color: #6c757d;"></i>
+                        {% endif %}
+                    </div>
+                    <div class="flex-grow-1">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <div>
+                                <h5 class="mb-1">
+                                    <a href="{{ url_for('auth.profile', handle=post.author.handle) }}" class="text-decoration-none">
+                                        {{ post.author.display_name }}
+                                    </a>
+                                </h5>
+                                <p class="text-muted mb-0">@{{ post.author.handle }}</p>
+                            </div>
+                            <div class="text-end">
+                                <small class="text-muted">{{ post.created_at.strftime('%b %d, %Y at %I:%M %p') }}</small>
+                            </div>
+                        </div>
+                        
+                        <p class="mb-3 fs-5">{{ post.body }}</p>
+                        
+                        {% if post.image_url %}
+                        <div class="mb-3">
+                            <img src="{{ url_for('static', filename=post.image_url) }}" alt="Post image" class="img-fluid rounded">
+                        </div>
+                        {% endif %}
+                        
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div class="d-flex gap-3">
+                                <button class="btn btn-outline-primary like-btn" data-post-id="{{ post.id }}">
+                                    <i class="bi bi-heart{% if is_liked %}-fill text-danger{% endif %} me-1"></i>
+                                    <span class="like-count">{{ post.like_count() }}</span>
+                                </button>
+                                
+                                <button class="btn btn-outline-success repost-btn" data-post-id="{{ post.id }}">
+                                    <i class="bi bi-arrow-repeat{% if is_reposted %}-fill text-success{% endif %} me-1"></i>
+                                    <span class="repost-count">{{ post.repost_count() }}</span>
+                                </button>
+                            </div>
+                            
+                            <div>
+                                <a href="{{ url_for('auth.profile', handle=post.author.handle) }}" class="btn btn-outline-secondary">
+                                    <i class="bi bi-person me-1"></i>View Profile
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Back to Feed -->
+        <div class="text-center">
+            <a href="{{ url_for('feed.home') }}" class="btn btn-outline-primary">
+                <i class="bi bi-arrow-left me-1"></i>Back to Feed
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Like button
+    document.querySelectorAll('.like-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const postId = this.dataset.postId;
+            const icon = this.querySelector('i');
+            const countSpan = this.querySelector('.like-count');
+            
+            fetch(`/api/like/${postId}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': document.querySelector('meta[name=csrf-token]').content
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Update icon
+                    if (data.action === 'liked') {
+                        icon.className = 'bi bi-heart-fill text-danger me-1';
+                    } else {
+                        icon.className = 'bi bi-heart me-1';
+                    }
+                    // Update count
+                    countSpan.textContent = data.like_count;
+                }
+            })
+            .catch(error => console.error('Error:', error));
+        });
+    });
+    
+    // Repost button
+    document.querySelectorAll('.repost-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const postId = this.dataset.postId;
+            const icon = this.querySelector('i');
+            const countSpan = this.querySelector('.repost-count');
+            
+            fetch(`/api/repost/${postId}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': document.querySelector('meta[name=csrf-token]').content
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Update icon
+                    if (data.action === 'reposted') {
+                        icon.className = 'bi bi-arrow-repeat-fill text-success me-1';
+                    } else {
+                        icon.className = 'bi bi-arrow-repeat me-1';
+                    }
+                    // Update count
+                    countSpan.textContent = data.repost_count;
+                }
+            })
+            .catch(error => console.error('Error:', error));
+        });
+    });
+});
+</script>
+{% endblock %}

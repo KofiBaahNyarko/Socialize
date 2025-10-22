@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+
+{% block title %}Sign Up - Socialize{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-4">
+        <div class="card shadow">
+            <div class="card-body p-5">
+                <h2 class="card-title text-center mb-4">
+                    <i class="bi bi-person-plus me-2"></i>Sign Up
+                </h2>
+                
+                <form method="POST" id="signup-form">
+                    {{ csrf_token() }}
+                    <div class="mb-3">
+                        <label for="display_name" class="form-label">Display Name *</label>
+                        <input type="text" class="form-control" id="display_name" name="display_name" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="handle" class="form-label">Handle *</label>
+                        <div class="input-group">
+                            <span class="input-group-text">@</span>
+                            <input type="text" class="form-control" id="handle" name="handle" required>
+                        </div>
+                        <div class="form-text">Choose a unique handle for your profile</div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="email" class="form-label">Email (Optional)</label>
+                        <input type="email" class="form-control" id="email" name="email">
+                        <div class="form-text">Leave blank for anonymous mode</div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="password" class="form-label">Password (Optional)</label>
+                        <input type="password" class="form-control" id="password" name="password">
+                        <div class="form-text">Leave blank for anonymous mode</div>
+                    </div>
+                    
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-person-plus me-2"></i>Create Account
+                        </button>
+                    </div>
+                </form>
+                
+                <div class="text-center mt-4">
+                    <p class="text-muted">Already have an account? 
+                        <a href="{{ url_for('auth.login') }}" class="text-decoration-none">Login</a>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

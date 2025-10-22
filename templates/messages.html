@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <!-- Conversations List -->
+        <div class="col-md-4 border-right">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h4>Messages</h4>
+                <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#newConversationModal">
+                    New Message
+                </button>
+            </div>
+            <div class="list-group">
+                {% for conversation in conversations %}
+                    {% set other_user = conversation.participants | selectattr("user_id", "ne", current_user.id) | first %}
+                    <a href="{{ url_for('messages', conversation_id=conversation.id) }}" 
+                       class="list-group-item list-group-item-action {% if selected_conversation and selected_conversation.id == conversation.id %}active{% endif %}">
+                        <div class="d-flex justify-content-between">
+                            <h6 class="mb-1">{{ other_user.user.username }}</h6>
+                            {% if conversation.latest_message %}
+                                <small>{{ conversation.latest_message.timestamp.strftime('%H:%M') }}</small>
+                            {% endif %}
+                        </div>
+                        {% if conversation.latest_message %}
+                            <p class="mb-1 text-truncate">{{ conversation.latest_message.content }}</p>
+                        {% else %}
+                            <p class="mb-1 text-muted">No messages yet</p>
+                        {% endif %}
+                    </a>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Messages Area -->
+        <div class="col-md-8">
+            {% if selected_conversation %}
+                <div class="chat-header border-bottom p-3">
+                    <h5>{{ other_participant.username }}</h5>
+                </div>
+                <div class="chat-messages p-3" style="height: 60vh; overflow-y: auto;">
+                    {% for message in messages %}
+                        <div class="message mb-3 {% if message.sender_id == current_user.id %}text-end{% endif %}">
+                            <div class="message-content p-2 rounded d-inline-block 
+                                      {% if message.sender_id == current_user.id %}
+                                          bg-primary text-white
+                                      {% else %}
+                                          bg-light
+                                      {% endif %}">
+                                {{ message.content }}
+                                <small class="d-block">{{ message.timestamp.strftime('%H:%M') }}</small>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+                <div class="chat-input border-top p-3">
+                    <form action="{{ url_for('send_message', conversation_id=selected_conversation.id) }}" method="POST" class="d-flex">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="text" name="content" class="form-control me-2" placeholder="Type a message..." required>
+                        <button type="submit" class="btn btn-primary">Send</button>
+                    </form>
+                </div>
+            {% else %}
+                <div class="h-100 d-flex align-items-center justify-content-center">
+                    <p class="text-muted">Select a conversation to start messaging</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- New Conversation Modal -->
+<div class="modal fade" id="newConversationModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">New Message</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label for="recipient" class="form-label">To:</label>
+                    <select class="form-select" id="recipient" required>
+                        <option value="">Choose a user...</option>
+                        {% for user in current_user.following %}
+                            <option value="{{ user.followed.id }}">{{ user.followed.username }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label for="message" class="form-label">Message:</label>
+                    <textarea class="form-control" id="message" rows="3" required></textarea>
+                </div>
+                <button type="button" class="btn btn-primary" onclick="sendNewMessage()">Send</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function sendNewMessage() {
+    const recipientId = document.getElementById('recipient').value;
+    const messageContent = document.getElementById('message').value;
+
+    if (!recipientId || !messageContent) {
+        alert('Please fill in all fields');
+        return;
+    }
+
+    fetch('{{ url_for("new_conversation") }}', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': '{{ csrf_token() }}'
+        },
+        body: JSON.stringify({
+            recipient_id: recipientId,
+            message: messageContent
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            window.location.href = '/messages/' + data.conversation_id;
+        } else {
+            alert(data.error || 'Failed to send message');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('An error occurred while sending the message');
+    });
+}
+
+// Scroll to bottom of messages
+const chatMessages = document.querySelector('.chat-messages');
+if (chatMessages) {
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+</script>
+{% endblock %}

@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="mb-0">Edit Profile</h4>
+                </div>
+                <div class="card-body">
+                    <!-- Cover Photo Section -->
+                    <div class="mb-4">
+                        <div class="position-relative">
+                            <img src="{{ url_for('uploaded_file', filename=current_user.cover_photo) }}" 
+                                 class="img-fluid w-100 rounded" style="height: 200px; object-fit: cover;" 
+                                 alt="Cover photo">
+                            <form action="{{ url_for('upload_cover_photo') }}" method="POST" 
+                                  enctype="multipart/form-data" class="position-absolute bottom-0 end-0 m-2">
+                                <label class="btn btn-light btn-sm">
+                                    <i class="fas fa-camera"></i> Change Cover
+                                    <input type="file" name="cover_photo" class="d-none" 
+                                           accept="image/*" onchange="this.form.submit()">
+                                </label>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- Profile Picture Section -->
+                    <div class="text-center mb-4">
+                        <div class="position-relative d-inline-block">
+                            <img src="{{ url_for('uploaded_file', filename=current_user.profile_pic) }}" 
+                                 class="rounded-circle" style="width: 150px; height: 150px; object-fit: cover;" 
+                                 alt="Profile picture">
+                            <form action="{{ url_for('upload_profile_pic') }}" method="post" enctype="multipart/form-data" class="mb-4">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <div class="mb-3">
+                                    <label for="file" class="form-label">Profile Picture</label>
+                                    <input type="file" class="form-control" id="file" name="file" accept="image/*">
+                                </div>
+                                <button type="submit" class="btn btn-primary">Update Profile Picture</button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- Bio Section -->
+                    <form method="POST" action="{{ url_for('edit_profile') }}">
+                        <div class="mb-3">
+                            <label for="bio" class="form-label">Bio</label>
+                            <textarea class="form-control" id="bio" name="bio" rows="3" 
+                                      maxlength="500">{{ current_user.bio or '' }}</textarea>
+                            <div class="form-text">
+                                <span id="bioCounter">500</span> characters remaining
+                            </div>
+                        </div>
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-primary">Save Changes</button>
+                            <a href="{{ url_for('user_profile', username=current_user.username) }}" class="btn btn-secondary">Cancel</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const bioTextarea = document.getElementById('bio');
+const bioCounter = document.getElementById('bioCounter');
+
+bioTextarea.addEventListener('input', function() {
+    const remaining = 500 - this.value.length;
+    bioCounter.textContent = remaining;
+});
+</script>
+{% endblock %}

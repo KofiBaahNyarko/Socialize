@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+
+{% block title %}Messages - Socialize{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="bi bi-envelope me-2"></i>Conversations
+                </h5>
+            </div>
+            <div class="card-body p-0">
+                {% if conversations %}
+                    {% for conv in conversations %}
+                    <div class="border-bottom p-3 conversation-item" data-user-id="{{ conv.partner.id }}">
+                        <div class="d-flex align-items-center">
+                            <div class="flex-shrink-0 me-3">
+                                {% if conv.partner.avatar_url %}
+                                    <img src="{{ url_for('static', filename=conv.partner.avatar_url) }}" alt="Avatar" class="rounded-circle" width="40" height="40">
+                                {% else %}
+                                    <i class="bi bi-person-circle" style="font-size: 2.5rem; color: #6c757d;"></i>
+                                {% endif %}
+                            </div>
+                            <div class="flex-grow-1">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div>
+                                        <h6 class="mb-0">{{ conv.partner.display_name }}</h6>
+                                        <small class="text-muted">@{{ conv.partner.handle }}</small>
+                                    </div>
+                                    {% if conv.unread_count > 0 %}
+                                    <span class="badge bg-danger">{{ conv.unread_count }}</span>
+                                    {% endif %}
+                                </div>
+                                <p class="mb-0 text-muted small mt-1">
+                                    {{ conv.last_message.body[:50] }}{% if conv.last_message.body|length > 50 %}...{% endif %}
+                                </p>
+                                <small class="text-muted">{{ conv.last_message.created_at.strftime('%b %d, %I:%M %p') }}</small>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="text-center p-4">
+                        <i class="bi bi-chat-dots" style="font-size: 3rem; color: #6c757d;"></i>
+                        <p class="text-muted mt-3">No conversations yet</p>
+                        <p class="text-muted small">Start a conversation by visiting someone's profile!</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-body text-center p-5">
+                <i class="bi bi-chat-dots" style="font-size: 4rem; color: #6c757d;"></i>
+                <h4 class="mt-3 text-muted">Select a conversation</h4>
+                <p class="text-muted">Choose a conversation from the left to start messaging</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const conversationItems = document.querySelectorAll('.conversation-item');
+    
+    conversationItems.forEach(item => {
+        item.addEventListener('click', function() {
+            const userId = this.dataset.userId;
+            window.location.href = `/messages/@${userId}`;
+        });
+    });
+});
+</script>
+{% endblock %}

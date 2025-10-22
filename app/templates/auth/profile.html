@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+
+{% block title %}@{{ user.handle }} - Socialize{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8">
+        <!-- User Profile Header -->
+        <div class="card mb-4">
+            <div class="card-body">
+                <div class="row align-items-center">
+                    <div class="col-auto">
+                        <div class="avatar-circle">
+                            {% if user.avatar_url %}
+                                <img src="{{ url_for('static', filename=user.avatar_url) }}" alt="Avatar" class="rounded-circle" width="80" height="80">
+                            {% else %}
+                                <i class="bi bi-person-circle" style="font-size: 80px; color: #6c757d;"></i>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="col">
+                        <h3 class="mb-1">{{ user.display_name }}</h3>
+                        <p class="text-muted mb-2">@{{ user.handle }}</p>
+                        {% if user.bio %}
+                            <p class="mb-2">{{ user.bio }}</p>
+                        {% endif %}
+                        <small class="text-muted">
+                            Joined {{ user.created_at.strftime('%B %Y') }}
+                            {% if user.is_anonymous %}
+                                <span class="badge bg-secondary ms-2">Anonymous</span>
+                            {% endif %}
+                        </small>
+                    </div>
+                    {% if current_user.is_authenticated and current_user.id != user.id %}
+                    <div class="col-auto">
+                        <button class="btn btn-primary" id="follow-btn" data-user-id="{{ user.id }}" data-handle="{{ user.handle }}">
+                            <i class="bi bi-person-plus me-1"></i>
+                            <span id="follow-text">Follow</span>
+                        </button>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- User Posts -->
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Posts</h5>
+            </div>
+            <div class="card-body p-0">
+                {% if posts.items %}
+                    {% for post in posts.items %}
+                        {% include 'feed/post_card.html' %}
+                    {% endfor %}
+                    
+                    <!-- Pagination -->
+                    {% if posts.pages > 1 %}
+                    <div class="d-flex justify-content-center p-3">
+                        <nav>
+                            <ul class="pagination mb-0">
+                                {% if posts.has_prev %}
+                                    <li class="page-item">
+                                        <a class="page-link" href="{{ url_for('auth.profile', handle=user.handle, page=posts.prev_num) }}">Previous</a>
+                                    </li>
+                                {% endif %}
+                                
+                                {% for page_num in posts.iter_pages() %}
+                                    {% if page_num %}
+                                        {% if page_num != posts.page %}
+                                            <li class="page-item">
+                                                <a class="page-link" href="{{ url_for('auth.profile', handle=user.handle, page=page_num) }}">{{ page_num }}</a>
+                                            </li>
+                                        {% else %}
+                                            <li class="page-item active">
+                                                <span class="page-link">{{ page_num }}</span>
+                                            </li>
+                                        {% endif %}
+                                    {% else %}
+                                        <li class="page-item disabled">
+                                            <span class="page-link">…</span>
+                                        </li>
+                                    {% endif %}
+                                {% endfor %}
+                                
+                                {% if posts.has_next %}
+                                    <li class="page-item">
+                                        <a class="page-link" href="{{ url_for('auth.profile', handle=user.handle, page=posts.next_num) }}">Next</a>
+                                    </li>
+                                {% endif %}
+                            </ul>
+                        </nav>
+                    </div>
+                    {% endif %}
+                {% else %}
+                    <div class="text-center p-5">
+                        <i class="bi bi-chat-dots" style="font-size: 3rem; color: #6c757d;"></i>
+                        <p class="text-muted mt-3">No posts yet</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <!-- User Stats -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h6 class="mb-0">Stats</h6>
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col">
+                        <div class="h5 mb-0">{{ posts.total }}</div>
+                        <small class="text-muted">Posts</small>
+                    </div>
+                    <div class="col">
+                        <div class="h5 mb-0">{{ user.followers.count() }}</div>
+                        <small class="text-muted">Followers</small>
+                    </div>
+                    <div class="col">
+                        <div class="h5 mb-0">{{ user.following.count() }}</div>
+                        <small class="text-muted">Following</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const followBtn = document.getElementById('follow-btn');
+    if (followBtn) {
+        followBtn.addEventListener('click', function() {
+            const userId = this.dataset.userId;
+            const handle = this.dataset.handle;
+            
+            fetch(`/api/follow/${userId}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': document.querySelector('meta[name=csrf-token]').content
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    const followText = document.getElementById('follow-text');
+                    if (data.action === 'followed') {
+                        followText.textContent = 'Following';
+                        this.classList.remove('btn-primary');
+                        this.classList.add('btn-outline-primary');
+                    } else {
+                        followText.textContent = 'Follow';
+                        this.classList.remove('btn-outline-primary');
+                        this.classList.add('btn-primary');
+                    }
+                }
+            })
+            .catch(error => console.error('Error:', error));
+        });
+    }
+});
+</script>
+{% endblock %}

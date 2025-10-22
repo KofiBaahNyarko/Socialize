@@ -1,0 +1,167 @@
+<div class="card mb-3">
+    <div class="card-body">
+        <div class="d-flex">
+            <div class="flex-shrink-0 me-3">
+                {% if post.author.avatar_url %}
+                    <img src="{{ url_for('static', filename=post.author.avatar_url) }}" alt="Avatar" class="rounded-circle" width="40" height="40">
+                {% else %}
+                    <i class="bi bi-person-circle" style="font-size: 2.5rem; color: #6c757d;"></i>
+                {% endif %}
+            </div>
+            <div class="flex-grow-1">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <div>
+                        <h6 class="mb-0">
+                            <a href="{{ url_for('auth.profile', handle=post.author.handle) }}" class="text-decoration-none">
+                                {{ post.author.display_name }}
+                            </a>
+                        </h6>
+                        <small class="text-muted">@{{ post.author.handle }}</small>
+                    </div>
+                    <div class="text-end">
+                        <small class="text-muted">{{ post.created_at.strftime('%b %d, %Y at %I:%M %p') }}</small>
+                        {% if current_user.is_authenticated and current_user.id == post.user_id %}
+                        <div class="dropdown">
+                            <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                                <i class="bi bi-three-dots"></i>
+                            </button>
+                            <ul class="dropdown-menu">
+                                <li><a class="dropdown-item text-danger" href="#" onclick="deletePost({{ post.id }})">
+                                    <i class="bi bi-trash me-2"></i>Delete
+                                </a></li>
+                            </ul>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <p class="mb-3">{{ post.body }}</p>
+                
+                {% if post.image_url %}
+                <div class="mb-3">
+                    <img src="{{ url_for('static', filename=post.image_url) }}" alt="Post image" class="img-fluid rounded">
+                </div>
+                {% endif %}
+                
+                <div class="d-flex justify-content-between align-items-center">
+                    <div class="d-flex gap-3">
+                        <button class="btn btn-sm btn-outline-primary like-btn" data-post-id="{{ post.id }}">
+                            <i class="bi bi-heart{% if current_user.is_authenticated and post.is_liked_by(current_user) %}-fill text-danger{% endif %} me-1"></i>
+                            <span class="like-count">{{ post.like_count() }}</span>
+                        </button>
+                        
+                        <button class="btn btn-sm btn-outline-success repost-btn" data-post-id="{{ post.id }}">
+                            <i class="bi bi-arrow-repeat{% if current_user.is_authenticated and post.is_reposted_by(current_user) %}-fill text-success{% endif %} me-1"></i>
+                            <span class="repost-count">{{ post.repost_count() }}</span>
+                        </button>
+                        
+                        <a href="{{ url_for('feed.post_detail', post_id=post.id) }}" class="btn btn-sm btn-outline-secondary">
+                            <i class="bi bi-chat me-1"></i>Reply
+                        </a>
+                    </div>
+                    
+                    <div>
+                        <a href="{{ url_for('feed.post_detail', post_id=post.id) }}" class="btn btn-sm btn-outline-secondary">
+                            <i class="bi bi-eye me-1"></i>View
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Like/Repost functionality
+document.addEventListener('DOMContentLoaded', function() {
+    // Like button
+    document.querySelectorAll('.like-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const postId = this.dataset.postId;
+            const icon = this.querySelector('i');
+            const countSpan = this.querySelector('.like-count');
+            
+            fetch(`/api/like/${postId}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': document.querySelector('meta[name=csrf-token]').content
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Update icon
+                    if (data.action === 'liked') {
+                        icon.className = 'bi bi-heart-fill text-danger me-1';
+                    } else {
+                        icon.className = 'bi bi-heart me-1';
+                    }
+                    // Update count
+                    countSpan.textContent = data.like_count;
+                }
+            })
+            .catch(error => console.error('Error:', error));
+        });
+    });
+    
+    // Repost button
+    document.querySelectorAll('.repost-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const postId = this.dataset.postId;
+            const icon = this.querySelector('i');
+            const countSpan = this.querySelector('.repost-count');
+            
+            fetch(`/api/repost/${postId}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': document.querySelector('meta[name=csrf-token]').content
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Update icon
+                    if (data.action === 'reposted') {
+                        icon.className = 'bi bi-arrow-repeat-fill text-success me-1';
+                    } else {
+                        icon.className = 'bi bi-arrow-repeat me-1';
+                    }
+                    // Update count
+                    countSpan.textContent = data.repost_count;
+                }
+            })
+            .catch(error => console.error('Error:', error));
+        });
+    });
+});
+
+// Delete post function
+function deletePost(postId) {
+    if (confirm('Are you sure you want to delete this post?')) {
+        fetch(`/api/posts/${postId}`, {
+            method: 'DELETE',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': document.querySelector('meta[name=csrf-token]').content
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                // Remove post from DOM
+                const postElement = document.querySelector(`[data-post-id="${postId}"]`).closest('.card');
+                postElement.remove();
+                showToast('Post deleted successfully', 'success');
+            } else {
+                showToast('Error deleting post', 'error');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showToast('Error deleting post', 'error');
+        });
+    }
+}
+</script>

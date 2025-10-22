@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+
+{% block title %}Login - Socialize{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-4">
+        <div class="card shadow">
+            <div class="card-body p-5">
+                <h2 class="card-title text-center mb-4">
+                    <i class="bi bi-person-circle me-2"></i>Login
+                </h2>
+                
+                <form method="POST" id="login-form">
+                    {{ csrf_token() }}
+                    <div class="mb-3">
+                        <label for="email_or_handle" class="form-label">Email or Handle</label>
+                        <input type="text" class="form-control" id="email_or_handle" name="email_or_handle" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="password" class="form-label">Password</label>
+                        <input type="password" class="form-control" id="password" name="password" required>
+                    </div>
+                    
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-box-arrow-in-right me-2"></i>Login
+                        </button>
+                    </div>
+                </form>
+                
+                <div class="text-center mt-4">
+                    <p class="text-muted">Don't have an account? 
+                        <a href="{{ url_for('auth.signup') }}" class="text-decoration-none">Sign up</a>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
